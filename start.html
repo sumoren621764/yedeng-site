@@ -1,4 +1,5 @@
-<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="夜燈命書：和引路人一起排一張紫微命盤，或為心裡的一件事擲一卦。免費排盤，想看完整解讀再點一盞燈。"><meta name="theme-color" content="#05070d"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><style>body{margin:0;padding:0;background:#05070d}img{max-width:100%}</style></head><body>
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="夜燈命書：和引路人一起排一張紫微命盤，或為心裡的一件事擲一卦。免費排盤，想看完整解讀再點一盞燈。"><meta name="theme-color" content="#05070d"><link rel="icon" href="/favicon.ico" sizes="32x32"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><link rel="manifest" href="/site.webmanifest"><style>body{margin:0;padding:0;background:#05070d}img{max-width:100%}</style><script src="px.js" async></script>
+</head><body>
 <title>夜燈命書｜紫微斗數・周易問卦</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -310,7 +311,8 @@ let token=0,skipType=null;
 
 /* ---------------- 追蹤（正式版接 Meta Pixel / GA4） ---------------- */
 window.dataLayer=window.dataLayer||[];
-function track(event,props={}){const e={event,mode:S.mode||null,price_group:PRICE.group,...props};window.dataLayer.push(e);if(window.fbq)try{fbq("trackCustom",event,props)}catch(_){}}
+function track(event,props={}){const e={event,mode:S.mode||null,price_group:PRICE.group,...props};window.dataLayer.push(e);if(window.fbq)try{fbq("trackCustom",event,props);const std=PX_STD[event];if(std)fbq("track",std,props.value?{value:props.value,currency:"TWD"}:{})}catch(_){}}
+const PX_STD={chart_done:"ViewContent",gua_done:"ViewContent",lead_submit:"Lead",checkout_redirect:"InitiateCheckout"}; // Meta 標準事件，廣告最佳化用
 
 /* ---------------- 價格分組 A/B ---------------- */
 const GROUPS={a:{std:490,vip:990,add:290,ask1:290,ask3:690,gua1:99,gua3:249},b:{std:1280,vip:1980,add:650,ask1:390,ask3:890,gua1:199,gua3:490}};
