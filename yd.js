@@ -11,6 +11,33 @@
   };
   try { var o = localStorage.getItem("yd_api"); if (o && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o)) CFG.api = o; } catch (e) {}
 
+  /* 來源追蹤：網址帶 utm_* 就記下第一次與最近一次來源（30 天），只存來源參數，不含個資 */
+  var UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"], UTM_TTL = 30 * 864e5;
+  function utmFromUrl() {
+    var u = {}, p; try { p = new URLSearchParams(location.search); } catch (e) { return null; }
+    UTM_KEYS.forEach(function (k) { var v = p.get(k); if (v) u[k] = v.slice(0, 100); });
+    return Object.keys(u).length ? u : null;
+  }
+  function utmGet(k) {
+    try {
+      var d = JSON.parse(localStorage.getItem(k) || "null");
+      if (d && d.u && Date.now() - d.t < UTM_TTL) return d.u;
+      localStorage.removeItem(k);
+    } catch (e) {}
+    return null;
+  }
+  function utmPut(k, u) { try { localStorage.setItem(k, JSON.stringify({ u: u, t: Date.now() })); } catch (e) {} }
+  (function () { var u = utmFromUrl(); if (!u) return; if (!utmGet("yd_ft")) utmPut("yd_ft", u); utmPut("yd_lt", u); })();
+  function attribution() { return { last: utmFromUrl() || utmGet("yd_lt"), first: utmGet("yd_ft") }; }
+  /* 分頁 session：只用來把漏斗事件和訂單串起來，關掉分頁就換一個 */
+  function sid() {
+    try {
+      var s = sessionStorage.getItem("yd_sid");
+      if (!s) { s = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2); sessionStorage.setItem("yd_sid", s); }
+      return s;
+    } catch (e) { return null; }
+  }
+
   function api(path, opts) {
     opts = opts || {};
     var init = { method: opts.method || "GET", credentials: "include", headers: {} };
@@ -85,5 +112,5 @@
     else { btn.textContent = btn.dataset.label || btn.textContent; btn.disabled = false; }
   }
 
-  window.YD = { cfg: CFG, api: api, sb: sb, exchange: exchange, checkout: checkout, safeNext: safeNext, esc: esc, fmtDate: fmtDate, $: $, toast: toast, busy: busy };
+  window.YD = { cfg: CFG, api: api, sb: sb, exchange: exchange, checkout: checkout, safeNext: safeNext, esc: esc, fmtDate: fmtDate, $: $, toast: toast, busy: busy, attribution: attribution, sid: sid };
 })();
