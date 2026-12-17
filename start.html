@@ -311,7 +311,14 @@ let token=0,skipType=null;
 
 /* ---------------- 追蹤（正式版接 Meta Pixel / GA4） ---------------- */
 window.dataLayer=window.dataLayer||[];
-function track(event,props={}){const e={event,mode:S.mode||null,price_group:PRICE.group,...props};window.dataLayer.push(e);if(window.fbq)try{fbq("trackCustom",event,props);const std=PX_STD[event];if(std)fbq("track",std,props.value?{value:props.value,currency:"TWD"}:{})}catch(_){}}
+function track(event,props={}){const e={event,mode:S.mode||null,price_group:PRICE.group,...props};window.dataLayer.push(e);if(window.fbq)try{fbq("trackCustom",event,props);const std=PX_STD[event];if(std)fbq("track",std,props.value?{value:props.value,currency:"TWD"}:{})}catch(_){};evq(event,props)}
+/* 漏斗事件送自己的後台（來源報表用）：只送事件名、mode、product，props 不送；失敗不影響流程 */
+const EVQ=[];let evT=null;
+function evq(name,props){try{EVQ.push({name,mode:S.mode||null,product:props.product||null});if(EVQ.length>=20)evFlush();else{clearTimeout(evT);evT=setTimeout(evFlush,1500)}}catch(_){}}
+function evFlush(){try{clearTimeout(evT);if(!EVQ.length)return;const sid=YD.sid();if(!sid){EVQ.length=0;return}
+  const body=JSON.stringify({session_id:sid,price_group:PRICE.group,utm:YD.attribution().last,events:EVQ.splice(0,20)}),url=YD.cfg.api+"/events";
+  if(!(navigator.sendBeacon&&navigator.sendBeacon(url,new Blob([body],{type:"text/plain"}))))fetch(url,{method:"POST",body,credentials:"include",keepalive:true,headers:{"Content-Type":"text/plain"}}).catch(()=>{})}catch(_){}}
+addEventListener("pagehide",evFlush);addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")evFlush()});
 const PX_STD={chart_done:"ViewContent",gua_done:"ViewContent",lead_submit:"Lead",checkout_redirect:"InitiateCheckout"}; // Meta 標準事件，廣告最佳化用
 
 /* ---------------- 價格分組 A/B ---------------- */
