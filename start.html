@@ -772,7 +772,7 @@ function openBook(t){
     const items=[pc(plan)];
     pay.setAttribute("aria-disabled","true");pay.textContent="正在前往付款…";
     try{await YD.checkout({items,email:mail,price_group:PRICE.group,profile:prof,partner,coupon:cp.code(),gift_question:S.mode==="base"&&ask?ask:null,
-        agree:true,newsletter:$("bk-news").checked,utm:utm()});track("checkout_redirect",{value})}
+        agree:true,newsletter:$("bk-news").checked,utm:utm(),session_id:YD.sid()});track("checkout_redirect",{value})}
     catch(e){err.textContent=e.message||"建立訂單失敗，請稍後再試";pay.removeAttribute("aria-disabled");upd()}};
 }
 const JOBMAP={study:"study",work:"work",biz:"work",free:"work",seek:"seek",rest:"rest"};
@@ -787,7 +787,7 @@ function partnerPayload(){
   const [y,m,d]=String(C.solar).split("-").map(Number);if(!y||!m||!d)return null;
   return{nickname:S.pname,gender:S.psex==="男"?"male":"female",solar:`${y}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`,hour_index:S.phourIdx};
 }
-function utm(){const p=new URLSearchParams(location.search),u={};["utm_source","utm_medium","utm_campaign","utm_content","utm_term"].forEach(k=>{const v=p.get(k);if(v)u[k]=v.slice(0,100)});return Object.keys(u).length?u:null}
+function utm(){const a=YD.attribution();if(!a.last&&!a.first)return null;return Object.assign({},a.last||{},a.first?{first_touch:a.first}:{})} // 網址有就用網址，沒有就用最近一次來源；另附第一次來源
 function askHint(){if(S.mode==="pair")return"我們適合在哪一年結婚？";if(S.kids==="want")return"我們什麼時候比較適合生小孩？";
   if(S.job==="seek"||S.job==="rest")return"下一份工作大概什麼時候會來？";if(S.rel==="single"||S.rel==="crush")return"我什麼時候會遇到對的人？";
   if(S.mode==="year")return"2027 年適合換工作嗎？";return"這兩年適合換工作嗎？"}
@@ -913,7 +913,7 @@ function openGua(t){
     S.email=mail;track("plan_click",{product:"gua",plan,value:PRICE[plan]});
     pay.setAttribute("aria-disabled","true");pay.textContent="正在前往付款…";
     try{await YD.checkout({items:[plan],email:mail,price_group:PRICE.group,coupon:cp.code(),gua:{question:S.q,category:S.cat,lines:S.lines},
-        agree:true,newsletter:false,utm:utm()});track("checkout_redirect",{product:"gua",value:PRICE[plan]})}
+        agree:true,newsletter:false,utm:utm(),session_id:YD.sid()});track("checkout_redirect",{product:"gua",value:PRICE[plan]})}
     catch(e){err.textContent=e.message||"建立訂單失敗，請稍後再試";pay.removeAttribute("aria-disabled");upd()}};
 }
 
