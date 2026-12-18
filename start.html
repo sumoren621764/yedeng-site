@@ -746,7 +746,7 @@ function openBook(t){
     ${cpnHtml()}
     <label class="mail">寄送命書的 Email<input id="bk-mail" type="email" autocomplete="email" placeholder="you@example.com" value="${esc(S.email||"")}"></label>
     <div class="plans">
-      <label class="check"><input type="checkbox" id="bk-ok"><span>我了解命書是依生辰即時產生的數位內容，開通後無法退款，並同意<a href="terms.html" target="_blank" rel="noopener">服務條款</a>、<a href="privacy.html" target="_blank" rel="noopener">隱私權政策</a>與<a href="refund.html" target="_blank" rel="noopener">退款政策</a>。</span></label>
+      <label class="check"><input type="checkbox" id="bk-ok"><span>我同意付款後立即提供數位內容（依我的生辰即時產生），並了解提供後不適用消費者保護法七日內解除契約的規定；同意<a href="terms.html" target="_blank" rel="noopener">服務條款</a>、<a href="privacy.html" target="_blank" rel="noopener">隱私權政策</a>與<a href="refund.html" target="_blank" rel="noopener">退款政策</a>。</span></label>
       <label class="check opt"><input type="checkbox" id="bk-news"><span>願意收到夜燈命書的節氣提醒（選填）</span></label>
     </div>
     <section class="faq"><h3>常見問題</h3>${FAQ.map(([q,a])=>`<details><summary>${q}</summary><p>${a}</p></details>`).join("")}</section>
