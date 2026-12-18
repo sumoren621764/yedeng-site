@@ -35,10 +35,21 @@
 <p class="msg" id="credit-sum">載入中…</p>
 <form id="f-ask" hidden novalidate>
 <div class="field"><label for="ask-credit">使用哪一份額度</label><select id="ask-credit"></select></div>
+<div class="field" id="ask-book-f" hidden><label for="ask-book">問哪一本命書</label><select id="ask-book"></select></div>
 <div class="field"><label for="ask-cat">類別</label><select id="ask-cat"><option value="love">感情</option><option value="work">工作</option><option value="exam">考試・學業</option><option value="money">錢與財務</option><option value="partner">合夥・合作</option><option value="move">搬家・搬遷</option><option value="people">家人・人際</option><option value="other">其他</option></select></div>
-<div class="field"><label for="ask-q">你的問題</label><textarea id="ask-q" maxlength="200" placeholder="一題只問一件事，例如「我適合在今年換工作嗎？」"></textarea><span class="hint">不回答醫療、壽命、投資標的、彩券號碼與官司輸贏。</span></div>
+<div class="field"><label for="ask-q">你的問題</label><textarea id="ask-q" maxlength="200" placeholder="一題只問一件事，例如「我適合在今年換工作嗎？」"></textarea><span class="hint">一題只問一件事。不回答醫療、壽命、投資標的、彩券號碼與官司輸贏；這類問題會退回並退還額度。回答後可以針對回答補問一次，不另外計算。</span></div>
 <button class="btn primary" type="submit">送出問題</button>
 </form>
+<div id="gua-x" hidden style="margin-top:24px"><h2>加問卦</h2>
+<p class="msg" id="gua-sum"></p>
+<form id="f-gua" novalidate>
+<div class="field"><label for="gua-q">想問的事</label><input id="gua-q" maxlength="60" placeholder="一次只問一件事，例如「這次搬家順利嗎？」"></div>
+<div class="field"><label for="gua-cat">類別</label><select id="gua-cat"><option value="love">感情</option><option value="work">工作</option><option value="exam">考試・學業</option><option value="money">錢與財務</option><option value="partner">合夥・合作</option><option value="move">搬家・搬遷</option><option value="people">家人・人際</option><option value="other">其他</option></select></div>
+<p class="msg">心裡想著這件事，按六次「擲銅錢」，由下往上排出一卦。</p>
+<div id="gua-lines" style="display:flex;flex-direction:column-reverse;gap:6px;margin:10px 0;min-height:20px"></div>
+<button class="btn ghost" type="button" id="gua-toss">擲銅錢（第 1 次）</button>
+<button class="btn primary" type="submit" id="gua-go" hidden>送出這一卦</button>
+</form></div>
 <h2 style="margin-top:24px">我的提問</h2><ul class="list" id="l-qs"><li class="empty">載入中…</li></ul></section>
 
 <section class="panel" data-pane="people" hidden><h2>常用生辰</h2>
@@ -85,6 +96,8 @@
     document.querySelectorAll("[role=tab]").forEach(function(x){x.setAttribute("aria-selected",x===t);});
     document.querySelectorAll("[data-pane]").forEach(function(p){p.hidden=p.dataset.pane!==t.dataset.tab;});
   });});
+  function openTab(name){var t=document.querySelector('[role=tab][data-tab="'+name+'"]');if(t)t.click();}
+  if(location.hash==="#ask")openTab("ask");
   function fail(e){ if(e.status===401) location.replace("login.html?next="+encodeURIComponent(location.pathname+location.hash)); else YD.toast(e.message,true); }
 
   YD.api("/me").then(function(me){
@@ -101,25 +114,69 @@
         (r.token?'<a class="btn primary small" href="r.html#'+encodeURIComponent(r.token)+'">閱讀</a>':'<span class="chip '+s[1]+'">'+s[0]+'</span>')+'</li>';}).join(""):'<li class="empty">還沒有命書。</li>';
   }).catch(fail);}
 
+  var BOOKS=[], ASKABLE={ziwei_base:1,ziwei_year:1,ziwei_pair:1};
+  function bookName(r){return esc(r.title)+(r["for"]?"｜"+esc(r["for"]):"");}
+  function syncBook(){var o=$("#ask-credit").selectedOptions[0];var need=o&&!o.dataset.book;$("#ask-book-f").hidden=!need;}
+  function fmtAnswer(t){return esc(t).split(/\n{2,}/).map(function(p){return '<p style="white-space:pre-wrap;margin:10px 0 0">'+p+'</p>';}).join("");}
   function loadAsk(){
-    YD.api("/me/credits").then(function(cs){
-      var ask=cs.filter(function(c){return c.kind==="ask";});
+    Promise.all([YD.api("/me/credits"),YD.api("/me/reports")]).then(function(v){
+      loadGua(v[0]);
+      var ask=v[0].filter(function(c){return c.kind==="ask"||c.kind==="gift";});
+      BOOKS=v[1].filter(function(r){return ASKABLE[r.kind]&&r.token;});
       var n=ask.reduce(function(a,c){return a+c.remaining;},0);
       $("#credit-sum").innerHTML=n?"你還有 <b>"+n+"</b> 題可以問。":"目前沒有追問額度。讀完命書後，可以在命書頁面加購追問。";
       $("#f-ask").hidden=!n;
-      $("#ask-credit").innerHTML=ask.map(function(c){return '<option value="'+c.id+'">剩 '+c.remaining+' 題'+(c.expires_at?"（"+YD.fmtDate(c.expires_at)+" 到期）":"")+'</option>';}).join("");
+      $("#ask-credit").innerHTML=ask.map(function(c){return '<option value="'+c.id+'"'+(c.report_id?' data-book="'+c.report_id+'"':'')+'>'+(KIND[c.kind]||"追問")+(c.book?"・"+esc(c.book):"")+'・剩 '+c.remaining+' 題'+(c.expires_at?"（"+YD.fmtDate(c.expires_at)+" 到期）":"")+'</option>';}).join("");
+      $("#ask-book").innerHTML=BOOKS.length?BOOKS.map(function(r){return '<option value="'+r.id+'">'+bookName(r)+'</option>';}).join(""):'<option value="">還沒有可以追問的命書</option>';
+      syncBook();
     }).catch(fail);
     YD.api("/me/questions").then(function(qs){
-      $("#l-qs").innerHTML=qs.length?qs.map(function(q){var s=q.status==="answered"?["已回答","ok"]:q.status==="rejected"?["無法回答","bad"]:["回答中","wait"];
-        return '<li style="display:block"><div style="display:flex;justify-content:space-between;gap:10px"><div class="t">'+esc(q.question)+'</div><span class="chip '+s[1]+'">'+s[0]+'</span></div>'+
-          (q.answer?'<p style="white-space:pre-wrap;margin:10px 0 0">'+esc(q.answer)+'</p>':'')+'<div class="s">'+YD.fmtDate(q.asked_at)+'</div></li>';}).join(""):'<li class="empty">還沒有提問。</li>';
+      var kids={};qs.forEach(function(q){if(q.parent_id)kids[q.parent_id]=q;});
+      var top=qs.filter(function(q){return !q.parent_id;});
+      function block(q,follow){var s=q.status==="answered"?["已回答","ok"]:q.status==="rejected"?["無法回答","bad"]:["回答中","wait"];
+        return '<div'+(follow?' style="margin:14px 0 0 12px;padding-left:12px;border-left:2px solid var(--line,#333)"':'')+'><div style="display:flex;justify-content:space-between;gap:10px"><div class="t">'+(follow?'補問：':'')+esc(q.question)+'</div><span class="chip '+s[1]+'">'+s[0]+'</span></div>'+
+          (q.answer?fmtAnswer(q.answer):'')+(q.reject_reason?'<p class="msg" style="margin:10px 0 0">'+esc(q.reject_reason)+'</p>':'')+
+          '<div class="s">'+(q.book&&!follow?esc(q.book)+'・':'')+YD.fmtDate(q.asked_at)+'</div></div>';}
+      $("#l-qs").innerHTML=top.length?top.map(function(q){var f=kids[q.id];
+        return '<li style="display:block">'+block(q)+(f?block(f,true):'')+
+          (q.can_followup&&!f?'<details style="margin-top:10px"><summary class="btn ghost small">補問一次</summary><form class="f-follow" data-id="'+q.id+'" style="margin-top:10px" novalidate>'+
+            '<div class="field"><textarea maxlength="200" placeholder="針對這個回答，哪裡想再問清楚？例如「你說下半年比較適合，是哪幾個月？」"></textarea><span class="hint">每題可以補問一次，不另外計算。</span></div>'+
+            '<button class="btn primary small" type="submit">送出補問</button></form></details>':'')+'</li>';}).join(""):'<li class="empty">還沒有提問。</li>';
     }).catch(fail);
   }
+  /* 加問卦：三枚錢，字＝2、背＝3；6 老陰、7 少陽、8 少陰、9 老陽 */
+  var GUA_C=null, LINES=[], YAO={6:"▬ ▬ ✕ 老陰",7:"▬▬▬ 少陽",8:"▬ ▬ 少陰",9:"▬▬▬ ○ 老陽"};
+  function rnd(){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296;}
+  function resetGua(){LINES=[];$("#gua-lines").innerHTML="";$("#gua-toss").hidden=false;$("#gua-toss").textContent="擲銅錢（第 1 次）";$("#gua-go").hidden=true;}
+  function loadGua(cs){var g=cs.filter(function(c){return c.kind==="gua_extra";});var n=g.reduce(function(a,c){return a+c.remaining;},0);
+    $("#gua-x").hidden=!n; GUA_C=g[0]||null; if(!n)return;
+    $("#gua-sum").innerHTML="「三件事一起問」還可以再問 <b>"+n+"</b> 卦"+(g[0].expires_at?"（"+YD.fmtDate(g[0].expires_at)+" 到期）":"")+"。寫好會出現在「命書」分頁，也會寄信通知你。";}
+  $("#gua-toss").addEventListener("click",function(){if(LINES.length>=6)return;
+    var v=[0,1,2].map(function(){return rnd()<.5?3:2;}).reduce(function(a,b){return a+b;},0); LINES.push(v);
+    $("#gua-lines").insertAdjacentHTML("beforeend",'<div style="letter-spacing:2px;font-family:ui-monospace,monospace">'+YAO[v]+'</div>');
+    if(LINES.length<6)this.textContent="擲銅錢（第 "+(LINES.length+1)+" 次）"; else {this.hidden=true;$("#gua-go").hidden=false;}});
+  $("#f-gua").addEventListener("submit",function(ev){ev.preventDefault();
+    var q=$("#gua-q").value.trim(); if(q.length<4){YD.toast("問題至少 4 個字",true);return;}
+    if((q.match(/[？?]/g)||[]).length>1){YD.toast("一次只問一件事，其他的下一卦再問",true);return;}
+    if(LINES.length!==6||!GUA_C){YD.toast("請先擲滿六次",true);return;}
+    var b=$("#gua-go"); YD.busy(b,true,"送出中…");
+    YD.api("/me/gua",{method:"POST",body:{credit_id:GUA_C.id,question:q,category:$("#gua-cat").value,lines:LINES}})
+    .then(function(){$("#gua-q").value="";resetGua();YD.toast("已送出，解好會寄信通知你");loadAsk();loadBooks();}).catch(fail).then(function(){YD.busy(b,false);});
+  });
+  $("#ask-credit").addEventListener("change",syncBook);
   $("#f-ask").addEventListener("submit",function(ev){ev.preventDefault();
     var q=$("#ask-q").value.trim(); if(q.length<4){YD.toast("問題至少 4 個字",true);return;}
+    var o=$("#ask-credit").selectedOptions[0], body={credit_id:$("#ask-credit").value,category:$("#ask-cat").value,question:q};
+    if(o&&!o.dataset.book){if(!$("#ask-book").value){YD.toast("要先有一本紫微命書、流年書或合盤書才能追問",true);return;}body.report_id=$("#ask-book").value;}
     var b=this.querySelector("button"); YD.busy(b,true,"送出中…");
-    YD.api("/me/questions",{method:"POST",body:{credit_id:$("#ask-credit").value,category:$("#ask-cat").value,question:q}})
+    YD.api("/me/questions",{method:"POST",body:body})
     .then(function(){$("#ask-q").value="";YD.toast("已送出，回答好會寄信通知你");loadAsk();}).catch(fail).then(function(){YD.busy(b,false);});
+  });
+  $("#l-qs").addEventListener("submit",function(ev){var f=ev.target.closest(".f-follow");if(!f)return;ev.preventDefault();
+    var t=f.querySelector("textarea").value.trim(); if(t.length<4){YD.toast("補問至少 4 個字",true);return;}
+    var b=f.querySelector("button"); YD.busy(b,true,"送出中…");
+    YD.api("/me/questions",{method:"POST",body:{parent_id:f.dataset.id,question:t}})
+    .then(function(){YD.toast("已送出補問，回答好會寄信通知你");loadAsk();}).catch(fail).then(function(){YD.busy(b,false);});
   });
 
   function loadPeople(){ YD.api("/me/profiles").then(function(ps){
